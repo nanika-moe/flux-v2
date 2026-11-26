@@ -1,7 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "flux-v2",
+  "account_id": "8fc79b5c3af8bc3d75af99fe3b1b84ea",
   "compatibility_date": "2025-09-02",
+  "routes": [{ "pattern": "flux-v2.nanika.moe", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": true,
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
   "assets": {

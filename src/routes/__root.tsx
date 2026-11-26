@@ -60,7 +60,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         rel: "preconnect",
-        href: "https://proxy.kapadiya.net",
+        href: "https://proxy.nanika.moe",
       },
     ],
   }),
