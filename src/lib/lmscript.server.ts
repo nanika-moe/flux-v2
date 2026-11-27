@@ -17,6 +17,8 @@ const PROXY_URL = process.env.PROXY_URL || "http://localhost:3000";
 
 function fetchViaProxy(proxiedUrl: string, extraHeaders?: Record<string, string>) {
   const req = new Request(proxiedUrl);
+  // simple-proxy's /?destination= route refuses requests without this key.
+  req.headers.set("X-Proxy-Key", process.env.PROXY_KEY ?? "");
   if (extraHeaders) {
     for (const [key, value] of Object.entries(extraHeaders)) {
       req.headers.set(key, value);

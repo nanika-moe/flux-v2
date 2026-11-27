@@ -25,6 +25,6 @@
     },
   },
   "secrets": {
-    "required": ["PROXY_URL", "URL_ENCRYPTION_KEY"],
+    "required": ["PROXY_URL", "URL_ENCRYPTION_KEY", "PROXY_KEY"],
   },
 }
