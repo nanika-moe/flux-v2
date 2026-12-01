@@ -1,16 +1,11 @@
-import crypto from "crypto";
+import { buildProxyLink } from "./proxy-link.server";
 
 const PROXY_URL = process.env.PROXY_URL || "http://localhost:3000";
 
-const key = crypto.createHash("sha256").update(process.env.URL_ENCRYPTION_KEY!).digest();
-const iv = crypto.createHash("sha256").update(key).digest().subarray(0, 16);
-
-function encryptUrl(url: string): string {
-  const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-  return Buffer.concat([cipher.update(url, "utf8"), cipher.final()]).toString("base64url");
-}
+// Cloudflare and the browser each keep a movie's answer, and the links in it, for up to two days.
+const LIFETIME = { min: 3 * 24 * 3600, step: 6 * 3600 };
 
 export function buildStreamProxyUrl(upstreamUrl: string): string {
-  const encrypted = encryptUrl(upstreamUrl);
-  return `${PROXY_URL}/m3u8-proxy?url=${encodeURIComponent(encrypted)}`;
+  const secret = process.env.URL_ENCRYPTION_KEY!;
+  return buildProxyLink(PROXY_URL, secret, "m3u8", upstreamUrl, {}, LIFETIME);
 }
