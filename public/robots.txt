@@ -1,3 +1,5 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Disallow: /api/
+
+Sitemap: https://flux-v2.nanika.moe/sitemap.xml
