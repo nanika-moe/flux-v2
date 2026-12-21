@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Play } from "lucide-react";
+import { DISCORD_INVITE, DISCORD_LOGO_PATH, markDiscordJoined } from "../lib/discord-prompt";
 
 interface HeaderProps {
   title?: string;
@@ -31,6 +32,19 @@ export default function Header({ title, subtitle }: HeaderProps) {
           >
             Browse
           </Link>
+          <a
+            href={DISCORD_INVITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={markDiscordJoined}
+            aria-label="Join our Discord"
+            title="Join our Discord"
+            className="flex h-8 w-8 items-center justify-center rounded text-[#a1a1aa] transition-colors hover:bg-[#5865f2] hover:text-white focus-visible:bg-[#5865f2] focus-visible:text-white"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+              <path d={DISCORD_LOGO_PATH} />
+            </svg>
+          </a>
         </nav>
       </div>
     </header>

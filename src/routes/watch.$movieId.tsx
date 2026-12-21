@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import Header from "../components/Header";
+import { askToJoinDiscord } from "../lib/discord-prompt";
 import { WatchPlayer } from "../components/WatchPlayer";
 import { getMovieDetails } from "../lib/lmscript";
 
@@ -41,6 +42,8 @@ function WatchPageSkeleton() {
 }
 
 function WatchPage() {
+  useEffect(askToJoinDiscord, []);
+
   return (
     <Suspense fallback={<WatchPageSkeleton />}>
       <WatchPageContent />

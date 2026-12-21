@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Clock, Play, Star } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import Header from "../components/Header";
+import { askToJoinDiscord } from "../lib/discord-prompt";
 import { getMovieDetails } from "../lib/lmscript";
 
 export const Route = createFileRoute("/movie/$movieId")({
@@ -69,6 +70,8 @@ function MovieDetailsSkeleton() {
 }
 
 function MovieDetailsPage() {
+  useEffect(askToJoinDiscord, []);
+
   return (
     <Suspense fallback={<MovieDetailsSkeleton />}>
       <MovieDetailsContent />
