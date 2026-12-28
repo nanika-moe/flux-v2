@@ -7,6 +7,9 @@ import { askToJoinDiscord } from "../lib/discord-prompt";
 import { WatchPlayer } from "../components/WatchPlayer";
 import { getMovieDetails } from "../lib/lmscript";
 
+// Stream links die after 6 hours, so an older answer is fetched again when the page opens.
+const STREAMS_STALE_MS = 3600_000;
+
 export const Route = createFileRoute("/watch/$movieId")({
   loader: ({ params, context }) => {
     const movieId = Number(params.movieId);
@@ -17,6 +20,7 @@ export const Route = createFileRoute("/watch/$movieId")({
     void context.queryClient.prefetchQuery({
       queryKey: ["lmscript", "movie", movieId],
       queryFn: () => getMovieDetails({ data: { movieId } }),
+      staleTime: STREAMS_STALE_MS,
     });
   },
   component: WatchPage,
@@ -57,6 +61,10 @@ function WatchPageContent() {
   const { data: movie } = useSuspenseQuery({
     queryKey: ["lmscript", "movie", Number(movieId)],
     queryFn: () => getMovieDetails({ data: { movieId: Number(movieId) } }),
+    staleTime: STREAMS_STALE_MS,
+    // Each answer has new links, and a new link restarts the video.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   return (

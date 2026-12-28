@@ -60,7 +60,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         rel: "preconnect",
-        href: "https://proxy.nanika.moe",
+        href: "https://flux-proxy.nanika.moe",
       },
     ],
   }),

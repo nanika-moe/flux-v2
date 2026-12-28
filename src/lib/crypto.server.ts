@@ -1,8 +1,10 @@
 import { buildProxyLink } from "./proxy-link.server";
 
+// lmscript ties its stream links to the IP that asked for them. So PROXY_URL must be a host with
+// one server behind it (flux-proxy.nanika.moe); proxy.nanika.moe has two, with different IPs.
 const PROXY_URL = process.env.PROXY_URL || "http://localhost:3000";
 
-// Cloudflare and the browser each keep a movie's answer, and the links in it, for up to two days.
+// Much longer than the caches that hold a movie's answer; the upstream link dies first.
 const LIFETIME = { min: 3 * 24 * 3600, step: 6 * 3600 };
 
 export function buildStreamProxyUrl(upstreamUrl: string): string {

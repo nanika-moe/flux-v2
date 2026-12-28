@@ -6,6 +6,8 @@ import {
   fetchLmscriptJson,
   LMSCRIPT_CACHE_CONTROL,
   LMSCRIPT_CDN_CACHE_CONTROL,
+  LMSCRIPT_STREAMS_CACHE_CONTROL,
+  LMSCRIPT_STREAMS_CDN_CACHE_CONTROL,
   resolveLmscriptUrl,
 } from "./lmscript.server";
 const numberValueSchema = z
@@ -453,8 +455,8 @@ export const getMovieDetails = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }) => {
     setResponseHeaders({
-      "Cache-Control": LMSCRIPT_CACHE_CONTROL,
-      "CDN-Cache-Control": LMSCRIPT_CDN_CACHE_CONTROL,
+      "Cache-Control": LMSCRIPT_STREAMS_CACHE_CONTROL,
+      "CDN-Cache-Control": LMSCRIPT_STREAMS_CDN_CACHE_CONTROL,
     });
     const payload = await fetchLmscriptDetailJson(
       `/movies/view?expand=streams,subtitles&id=${data.movieId}`,

@@ -3,6 +3,9 @@ const LMSCRIPT_API_BASE = `${LMSCRIPT_ORIGIN}/v1`;
 
 export const LMSCRIPT_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 export const LMSCRIPT_CDN_CACHE_CONTROL = "max-age=86400";
+// A movie's answer holds stream links that die 6 hours after lmscript makes them.
+export const LMSCRIPT_STREAMS_CACHE_CONTROL = "public, max-age=3600";
+export const LMSCRIPT_STREAMS_CDN_CACHE_CONTROL = "max-age=3600";
 export const LMSCRIPT_IMAGE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export const LMSCRIPT_IMAGE_CDN_CACHE_CONTROL = "max-age=31536000";
 
