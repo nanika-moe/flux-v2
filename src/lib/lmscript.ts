@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { withEdgeCache } from "./edge-cache.server";
 import {
   fetchLmscriptDetailJson,
   fetchLmscriptJson,
@@ -14,6 +15,8 @@ const numberValueSchema = z
   .union([z.number(), z.string().trim().min(1).transform(Number)])
   .refine(Number.isFinite);
 const stringValueSchema = z.string();
+const subtitleIdSchema = z.union([z.string().min(1), z.number().transform(String)]);
+const imageSizesSchema = z.record(z.string(), z.string());
 const booleanValueSchema = z
   .union([z.boolean(), z.number(), z.string().trim()])
   .transform((value) => {
@@ -198,13 +201,11 @@ function getCast(value: unknown): MovieCastMember[] {
     .map((member) => {
       if (!member || typeof member !== "object") return null;
       const item = member as Record<string, unknown>;
-      const name = toStringValue(item.name ?? item.title ?? item.hero).trim();
+      const name = toStringValue(item.full_name).trim();
       if (!name) return null;
 
-      const character = toStringValue(item.hero ?? item.character ?? item.role).trim();
-      const avatarUrl = toStringValue(
-        item.picture_url ?? item.avatar_url ?? item.profile_path,
-      ).trim();
+      const character = toStringValue(item.hero ?? item.role).trim();
+      const avatarUrl = getImagePath(item.photo, "w185");
 
       return {
         id: toMovieIdOrNull(item.id),
@@ -221,7 +222,8 @@ export function getSubtitleProxyUrl(movieId: number, subtitleId: string) {
   return `/api/subtitles?movieId=${movieId}&subtitleId=${encodeURIComponent(subtitleId)}`;
 }
 
-function getImagePath(rawUrl: string) {
+function getImagePath(sizes: unknown, size: string) {
+  const rawUrl = imageSizesSchema.safeParse(sizes).data?.[size];
   if (!rawUrl) return "";
   const url = new URL(rawUrl, "https://lmscript.xyz");
   return `${url.pathname}${url.search}`;
@@ -239,11 +241,11 @@ function normalizeMovieCard(raw: unknown): MovieCard {
     imdbRating: toNumber(item.imdb_rating),
     country: toNullableString(item.country),
     description: toStringValue(item.description),
-    backdropUrl: getImagePath(toStringValue(item.backdrop).replace("/w780/", "/w1280/")),
+    backdropUrl: getImagePath(item.backdrop, "w1280"),
     homepageUrl: toNullableString(item.homepage),
     budget: toNumber(item.budget),
     tagline: toNullableString(item.tagline),
-    posterUrl: getImagePath(toStringValue(item.poster)),
+    posterUrl: getImagePath(item.poster, "w500"),
     views: toNumber(item.views),
     dateAdded: toNullableString(item.date_added),
     tmdbPrefix: toMovieIdOrNull(item.tmdb_prefix),
@@ -376,7 +378,7 @@ function normalizeSubtitles(raw: unknown, movieId: number): MovieSubtitleTrack[]
       const rawUrl = toStringValue(item.url);
       if (!rawUrl) return null;
 
-      const subtitleId = toStringValue(item.id) || `${movieId}:${index}`;
+      const subtitleId = subtitleIdSchema.safeParse(item.id).data ?? `${movieId}:${index}`;
       const proxyUrl = getSubtitleProxyUrl(movieId, subtitleId);
 
       return {
@@ -409,11 +411,12 @@ function resolveImageUrls<T extends MovieCard>(movie: T): T {
 }
 
 export const getHomeSections = createServerFn({ method: "GET" }).handler(async () => {
+  const data = await fetchLmscriptJson("/home/");
+  // Only after the fetch: a thrown error keeps headers that are already set, so browsers would cache it.
   setResponseHeaders({
     "Cache-Control": LMSCRIPT_CACHE_CONTROL,
     "CDN-Cache-Control": LMSCRIPT_CDN_CACHE_CONTROL,
   });
-  const data = await fetchLmscriptJson("/home/");
   const sections = normalizeHomeSections(data);
   for (const section of sections) {
     section.items.forEach(resolveImageUrls);
@@ -425,23 +428,31 @@ export const searchMovies = createServerFn({ method: "GET" })
   .inputValidator(
     z.object({
       query: z.string().trim().min(1),
-      sort: z.string().trim().optional(),
       page: z.coerce.number().int().positive().optional(),
     }),
   )
   .handler(async ({ data }) => {
-    setResponseHeaders({
-      "Cache-Control": LMSCRIPT_CACHE_CONTROL,
-      "CDN-Cache-Control": LMSCRIPT_CDN_CACHE_CONTROL,
-    });
-    const params = new URLSearchParams();
-    params.set("filters[q]", data.query);
-    params.set("sort", data.sort ?? "-year");
+    // lmscript answers 403 when a search has a sort parameter.
+    const params = new URLSearchParams({ q: data.query.toLowerCase() });
     if (data.page) {
       params.set("page", String(data.page));
     }
 
-    const payload = await fetchLmscriptJson(`/movies?${params.toString()}`);
+    // lmscript also answers 403 when one IP searches every few seconds, and all visitors share the
+    // proxy's IP. So visitors share the results too.
+    const path = `/movies/search?${params.toString()}`;
+    const cached = await withEdgeCache(
+      new Request(`https://flux-v2.nanika.moe/lmscript-cache${path}`),
+      async () =>
+        Response.json(await fetchLmscriptJson(path), {
+          headers: { "Cache-Control": LMSCRIPT_CACHE_CONTROL },
+        }),
+    );
+    const payload: unknown = await cached.json();
+    setResponseHeaders({
+      "Cache-Control": LMSCRIPT_CACHE_CONTROL,
+      "CDN-Cache-Control": LMSCRIPT_CDN_CACHE_CONTROL,
+    });
     const response = normalizeSearchResponse(payload);
     response.items.forEach(resolveImageUrls);
     return response;
@@ -454,13 +465,13 @@ export const getMovieDetails = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ data }) => {
+    const payload = await fetchLmscriptDetailJson(
+      `/movies/view?expand=streams,subtitles,cast&id=${data.movieId}`,
+    );
     setResponseHeaders({
       "Cache-Control": LMSCRIPT_STREAMS_CACHE_CONTROL,
       "CDN-Cache-Control": LMSCRIPT_STREAMS_CDN_CACHE_CONTROL,
     });
-    const payload = await fetchLmscriptDetailJson(
-      `/movies/view?expand=streams,subtitles&id=${data.movieId}`,
-    );
     const movie = normalizeMovieDetail(payload);
 
     const { buildStreamProxyUrl } = await import("./crypto.server");

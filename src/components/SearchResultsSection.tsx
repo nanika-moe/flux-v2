@@ -7,18 +7,23 @@ import { Spinner } from "./Spinner";
 interface SearchResultsSectionProps {
   results: MovieCard[];
   isLoading: boolean;
+  isError: boolean;
 }
 
-export function SearchResultsSection({ results, isLoading }: SearchResultsSectionProps) {
+export function SearchResultsSection({ results, isLoading, isError }: SearchResultsSectionProps) {
   return (
     <section className="mt-16">
       <SectionHeading title="Search Results">
-        <span className="text-xs text-[#71717a]">{results.length} results</span>
+        {isError ? null : <span className="text-xs text-[#71717a]">{results.length} results</span>}
       </SectionHeading>
 
       {isLoading ? <Spinner /> : null}
 
-      {!isLoading && results.length === 0 ? (
+      {!isLoading && isError ? (
+        <EmptyState message="Search is not available right now" hint="Please try again later." />
+      ) : null}
+
+      {!isLoading && !isError && results.length === 0 ? (
         <EmptyState
           message="No movies found"
           hint="Try another title or a shorter search phrase."

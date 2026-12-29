@@ -1,5 +1,5 @@
 const LMSCRIPT_ORIGIN = process.env.LMSCRIPT_ORIGIN || "https://lmscript.xyz";
-const LMSCRIPT_API_BASE = `${LMSCRIPT_ORIGIN}/v1`;
+const LMSCRIPT_API_BASE = `${LMSCRIPT_ORIGIN}/v2`;
 
 export const LMSCRIPT_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 export const LMSCRIPT_CDN_CACHE_CONTROL = "max-age=86400";

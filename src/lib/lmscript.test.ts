@@ -10,12 +10,19 @@ describe("lmscript normalizers", () => {
         code: "featured_movies",
         items: [
           {
-            id_movie: 42,
+            id: 42,
             title: "Flux Movie",
             year: 2026,
-            poster: "https://example.com/poster.webp",
-            backdrop: "https://example.com/backdrop.webp",
+            poster: {
+              w100: "https://example.com/p/w100/poster.webp",
+              w500: "https://example.com/p/w500/poster.webp",
+            },
+            backdrop: {
+              w780: "https://example.com/b/w780/backdrop.webp",
+              w1280: "https://example.com/b/w1280/backdrop.webp",
+            },
           },
+          { id: 43, title: "No Images", poster: "", backdrop: null },
         ],
       },
     ]);
@@ -25,39 +32,40 @@ describe("lmscript normalizers", () => {
       id: 42,
       title: "Flux Movie",
       year: 2026,
-      posterUrl: "/poster.webp",
-      backdropUrl: "/backdrop.webp",
+      posterUrl: "/p/w500/poster.webp",
+      backdropUrl: "/b/w1280/backdrop.webp",
     });
+    expect(sections[0]?.items[1]).toMatchObject({ posterUrl: "", backdropUrl: "" });
   });
 
   test("normalizes detail streams and subtitle proxy urls", () => {
     const movie = normalizeMovieDetail({
-      id_movie: 99,
+      id: 99,
       title: "Playback Test",
+      cast: [{ id: 7, full_name: "Michael Keaton", hero: "Batman", role: "actor" }],
       streams: {
         "1080p": "https://cdn.example.com/video-1080.m3u8",
         "720p": "https://cdn.example.com/video-720.m3u8",
       },
       subtitles: [
         {
-          id: "sub-en",
-          language: "English",
-          score: 2,
-          url: "/storage8/example/subs/en.vtt",
+          id: 648795,
+          language: "Arabic",
+          url: "https://example.com/captions/ar.vtt",
         },
         {
-          id: "sub-en-2",
-          language: "English",
-          score: 1,
-          url: "/storage8/example/subs/en-2.vtt",
+          id: 648799,
+          language: "Bulgarian",
+          url: "https://example.com/captions/bg.vtt",
         },
       ],
     });
 
+    expect(movie.cast[0]).toMatchObject({ name: "Michael Keaton", character: "Batman" });
     expect(movie.streams[0]?.label).toBe("1080p");
     expect(movie.streams[0]?.url).toBe("https://cdn.example.com/video-1080.m3u8");
     expect(movie.subtitles).toHaveLength(2);
-    expect(movie.subtitles[0]?.proxyUrl).toBe("/api/subtitles?movieId=99&subtitleId=sub-en");
+    expect(movie.subtitles[0]?.proxyUrl).toBe("/api/subtitles?movieId=99&subtitleId=648795");
   });
 
   test("builds same-origin subtitle proxy urls", () => {

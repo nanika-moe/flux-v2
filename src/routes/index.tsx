@@ -45,13 +45,20 @@ function ContentSkeleton() {
 
 function HomePage() {
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, 600);
   const trimmedQuery = debouncedQuery.trim();
 
-  const { data: searchResponse, isFetching: isSearchLoading } = useQuery({
+  const {
+    data: searchResponse,
+    isFetching: isSearchLoading,
+    isError: isSearchError,
+  } = useQuery({
     queryKey: ["lmscript", "search", trimmedQuery],
-    queryFn: () => searchMovies({ data: { query: trimmedQuery, sort: "-year" } }),
+    queryFn: () => searchMovies({ data: { query: trimmedQuery } }),
     enabled: trimmedQuery.length > 0,
+    // lmscript limits how often we can search, so quick retries fail too.
+    retry: 1,
+    retryDelay: 5000,
   });
 
   return (
@@ -66,6 +73,7 @@ function HomePage() {
             <SearchResultsSection
               results={searchResponse?.items ?? []}
               isLoading={isSearchLoading}
+              isError={isSearchError}
             />
           ) : (
             <Suspense fallback={<ContentSkeleton />}>
