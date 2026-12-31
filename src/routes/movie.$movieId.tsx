@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-ro
 import { ArrowLeft, Clock, Play, Star } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import Header from "../components/Header";
+import { ANDROID_APP } from "../lib/android-app";
 import { askToJoinDiscord } from "../lib/discord-prompt";
 import { getMovieDetails } from "../lib/lmscript";
 
@@ -70,7 +71,7 @@ function MovieDetailsSkeleton() {
 }
 
 function MovieDetailsPage() {
-  useEffect(askToJoinDiscord, []);
+  useEffect(() => askToJoinDiscord(ANDROID_APP), []);
 
   return (
     <Suspense fallback={<MovieDetailsSkeleton />}>

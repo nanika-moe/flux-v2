@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import Header from "../components/Header";
+import { ANDROID_APP } from "../lib/android-app";
 import { askToJoinDiscord } from "../lib/discord-prompt";
 import { WatchPlayer } from "../components/WatchPlayer";
 import { getMovieDetails } from "../lib/lmscript";
@@ -46,7 +47,7 @@ function WatchPageSkeleton() {
 }
 
 function WatchPage() {
-  useEffect(askToJoinDiscord, []);
+  useEffect(() => askToJoinDiscord(ANDROID_APP), []);
 
   return (
     <Suspense fallback={<WatchPageSkeleton />}>
