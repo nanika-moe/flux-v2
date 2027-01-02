@@ -370,7 +370,15 @@ function QualityMenu({ movie }: { movie: MovieDetail }) {
 
       setActiveLabel(label);
       const variant = movie.streams.find((s) => s.label === label);
-      if (variant) source.loadSource(variant.url);
+      if (variant) {
+        // A load pauses the video. Autoplay would also start a video that the user paused.
+        const shouldPlay =
+          media && (!media.paused || (media.autoplay && media.played.length === 0));
+        if (media) media.autoplay = false;
+        source.loadSource(variant.url);
+        // A second quality change aborts this play() and starts its own.
+        if (shouldPlay) media.play().catch(() => {});
+      }
 
       if (media && resumeTime > 0) {
         const seekOnReady = () => {
@@ -676,7 +684,7 @@ function PlayerSkin({
         className="media-default-skin media-default-skin--video"
         onClick={handleContainerClick}
       >
-        <Video src={movie.streams[0].url} playsInline crossOrigin="anonymous">
+        <Video src={movie.streams[0].url} autoPlay playsInline crossOrigin="anonymous">
           {englishSubs.map((sub, i) => (
             <track
               key={sub.id}
